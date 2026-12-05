@@ -21,9 +21,7 @@ class ContractTests(unittest.TestCase):
         with self.assertRaises(ContractError):
             validate_profile_yaml("profiles: &profiles\n  sample: {}\ncopy: *profiles")
 
-        profile = validate_profile_yaml(
-            "profiles:\n  sample:\n    contact: jane@example.com\n"
-        )
+        profile = validate_profile_yaml("profiles:\n  sample:\n    contact: jane@example.com\n")
         self.assertEqual(profile["profiles"]["sample"]["contact"], "jane@example.com")
 
     def test_resources_require_supported_categories_and_adapters(self):
@@ -82,9 +80,7 @@ class ContractTests(unittest.TestCase):
             "Google Data Analytics",
         )
         with self.assertRaisesRegex(ContractError, "certifications"):
-            validate_profile_yaml(
-                "profiles:\n  Data Roles:\n    certifications: invalid\n"
-            )
+            validate_profile_yaml("profiles:\n  Data Roles:\n    certifications: invalid\n")
 
     def test_profile_search_criteria_and_filters_have_bounded_string_lists(self):
         profile = validate_profile_yaml(
@@ -123,9 +119,7 @@ class ConfigurationSuggestionTests(unittest.IsolatedAsyncioTestCase):
     def _client_for_draft(draft: dict[str, object]) -> AsyncMock:
         response = Mock()
         response.status_code = 200
-        response.json.return_value = {
-            "choices": [{"message": {"content": json.dumps(draft)}}]
-        }
+        response.json.return_value = {"choices": [{"message": {"content": json.dumps(draft)}}]}
         client = AsyncMock()
         client.__aenter__.return_value = client
         client.__aexit__.return_value = None
@@ -165,7 +159,9 @@ class ConfigurationSuggestionTests(unittest.IsolatedAsyncioTestCase):
             "Do not confuse search terms with constraints.",
             request["json"]["messages"][0]["content"],
         )
-        self.assertIn("If shorthand could mean multiple areas", request["json"]["messages"][0]["content"])
+        self.assertIn(
+            "If shorthand could mean multiple areas", request["json"]["messages"][0]["content"]
+        )
         self.assertNotIn("sk-test-key", json.dumps(request["json"]["messages"]))
         self.assertIn("private@example.com", request["json"]["messages"][1]["content"])
 
@@ -225,7 +221,9 @@ class ConfigurationSuggestionTests(unittest.IsolatedAsyncioTestCase):
         self.assertFalse(analysis["search_supported"])
         self.assertIsNone(analysis["login_required"])
         self.assertEqual(analysis["candidate_resource"]["category"], "other")
-        self.assertTrue(any("No live request was made" in item for item in analysis["requirements"]))
+        self.assertTrue(
+            any("No live request was made" in item for item in analysis["requirements"])
+        )
         self.assertIn("cannot be verified", analysis["message"])
 
     def test_linkedin_is_not_added_as_a_search_adapter(self):
@@ -310,8 +308,12 @@ class SearchServiceTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(result["counts"]["raw"], 5)
         self.assertEqual(result["counts"]["passed"], 1)
         self.assertEqual(result["counts"]["excluded_by_reason"]["Excluded condition: ts/sci"], 1)
-        self.assertEqual(result["counts"]["excluded_by_reason"]["Excluded condition: top secret"], 1)
-        self.assertEqual(result["counts"]["excluded_by_reason"]["Excluded condition: public trust"], 1)
+        self.assertEqual(
+            result["counts"]["excluded_by_reason"]["Excluded condition: top secret"], 1
+        )
+        self.assertEqual(
+            result["counts"]["excluded_by_reason"]["Excluded condition: public trust"], 1
+        )
         self.assertEqual(result["counts"]["excluded_by_reason"]["Excluded condition: clearance"], 3)
         self.assertEqual(
             result["counts"]["excluded_by_reason"]["Location does not match configured locations"],
@@ -367,9 +369,7 @@ class SearchServiceTests(unittest.IsolatedAsyncioTestCase):
         ):
             result = await search_jobs(profile, [resource])
 
-        reasons_by_url = {
-            job["url"]: job["exclusion_reasons"] for job in result["results"]
-        }
+        reasons_by_url = {job["url"]: job["exclusion_reasons"] for job in result["results"]}
         self.assertIn("Excluded condition: clearance", reasons_by_url["https://example.com/jobs/1"])
         self.assertIn("No configured title matched", reasons_by_url["https://example.com/jobs/2"])
         self.assertIn("No configured company matched", reasons_by_url["https://example.com/jobs/2"])
@@ -504,7 +504,11 @@ class WebAPITests(unittest.TestCase):
             json={"resources": {"resources": []}},
         )
 
-        self.assertEqual(response.status_code, 405)
+        # Without a frontend this is 404; the static frontend mount rejects POST with 405.
+        self.assertIn(response.status_code, (404, 405))
+        self.assertNotIn(
+            "/api/resources/test", {getattr(route, "path", None) for route in app.routes}
+        )
 
     def test_profile_validation_preserves_supplied_values(self):
         response = self.client.post(
@@ -603,15 +607,24 @@ class WebAPITests(unittest.TestCase):
         headers = {"X-Session-Token": token}
         body = {
             "profile": {"profiles": {"General": {}}},
-            "resources": {"resources": [{
-                "category": "job_board", "id": "example", "name": "Example",
-                "adapter": "greenhouse", "board_token": "example",
-            }]},
+            "resources": {
+                "resources": [
+                    {
+                        "category": "job_board",
+                        "id": "example",
+                        "name": "Example",
+                        "adapter": "greenhouse",
+                        "board_token": "example",
+                    }
+                ]
+            },
         }
         with patch("job_board_mcp.sources._json", AsyncMock(return_value={"jobs": []})):
             for _ in range(5):
                 response = self.client.post(
-                    "/api/jobs/search", headers=headers, json=body,
+                    "/api/jobs/search",
+                    headers=headers,
+                    json=body,
                 )
                 self.assertEqual(response.status_code, 200, response.text)
                 self.assertNotIn("X-Session-Token", response.headers)

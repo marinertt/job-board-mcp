@@ -217,5 +217,3 @@ def render_resume(
     )
     document.build(story)
     return output.getvalue()
-
-

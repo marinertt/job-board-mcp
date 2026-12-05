@@ -4,9 +4,11 @@ from __future__ import annotations
 
 from typing import Any
 
-from job_board_mcp.contracts import ContractError
-from .privacy import redact_value
 from job_board_mcp.resume_service import normalize_resume
+
+from job_board_mcp.contracts import ContractError
+
+from .privacy import redact_value
 
 
 class AIUnavailable(RuntimeError):
@@ -41,9 +43,7 @@ def tailor_application_materials(
     _certification_inventory: list[dict[str, Any]],
 ) -> dict[str, Any]:
     normalize_resume(sanitized_resume_content)
-    raise AIUnavailable(
-        "AI tailoring is disabled until an authorized AI provider is connected."
-    )
+    raise AIUnavailable("AI tailoring is disabled until an authorized AI provider is connected.")
 
 
 def track_role(role: dict[str, Any], status: str, notes: str = "") -> dict[str, Any]:

@@ -163,7 +163,9 @@ def analyze_job_source_request(prompt: str) -> dict[str, Any]:
             "search_supported": False,
             "login_required": None,
             "candidate_resource": None,
-            "requirements": ["Use a public HTTPS URL without embedded credentials or a nonstandard port."],
+            "requirements": [
+                "Use a public HTTPS URL without embedded credentials or a nonstandard port."
+            ],
             "message": "This URL cannot be added as a safe automated source.",
         }
 
@@ -192,7 +194,11 @@ def analyze_job_source_request(prompt: str) -> dict[str, Any]:
             token = path_parts[0]
         adapter = "greenhouse" if token else None
     elif host in _LEVER_HOSTS:
-        if host.startswith("api.") and len(path_parts) >= 3 and path_parts[:2] == ["v0", "postings"]:
+        if (
+            host.startswith("api.")
+            and len(path_parts) >= 3
+            and path_parts[:2] == ["v0", "postings"]
+        ):
             token = path_parts[2]
         elif path_parts:
             token = path_parts[0]

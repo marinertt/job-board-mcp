@@ -39,7 +39,7 @@ profile and resource examples remain in [`examples/`](./examples).
 
 ## Local development
 
-Python 3.11+ and Node.js 22+ are required.
+Python 3.11+ and Node.js 24.12+ are required.
 
 ```bash
 python3 -m venv .venv

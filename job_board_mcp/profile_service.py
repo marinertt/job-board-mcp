@@ -47,7 +47,9 @@ corresponding field empty and ask a concise question in clarifications. Never
 infer certifications, work history, or other personal qualifications.
 """
 
-PROFILE_SYSTEM_PROMPT = PROFILE_INSTRUCTIONS + """\
+PROFILE_SYSTEM_PROMPT = (
+    PROFILE_INSTRUCTIONS
+    + """\
 Return only one JSON object with exactly this shape:
 {
   "profile_name": "short descriptive name",
@@ -69,6 +71,7 @@ Return only one JSON object with exactly this shape:
 All values in the arrays must be plain strings. Use empty arrays for unspecified
 fields. Do not include markdown, comments, credentials, or additional keys.
 """
+)
 
 PROFILE_FILE_PROMPT = """\
 Convert my job-search request into a proposed `profile.yaml`.
