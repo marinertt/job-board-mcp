@@ -1,0 +1,330 @@
+{
+  "schema_version": "1.0.0",
+  "purpose": "Connection and retrieval profiles for job-posting sources. Search filters such as title, location, date range, salary, exclusions, and fit are intentionally not included; pass those separately to search tools.",
+  "profiles": [
+    {
+      "source_id": "linkedin_jobs",
+      "name": "LinkedIn Jobs",
+      "category": "job_board",
+      "connector_type": "browser_or_search_provider",
+      "site_url": "https://www.linkedin.com/jobs/",
+      "auth": "Browser session may be required for full site access; do not store user credentials in this profile.",
+      "retrieval": "Use the site UI or a permitted search provider. No public general job-seeker search API is specified here.",
+      "verification": "Open the exact employer requisition and verify its application action; a LinkedIn card/snippet is discovery evidence only.",
+      "notes": "LinkedIn Talent Solutions Job Posting API is an approved-partner employer-distribution integration, not a general job-search API."
+    },
+    {
+      "source_id": "builtin_jobs",
+      "name": "Built In",
+      "category": "job_board",
+      "connector_type": "browser_or_search_provider",
+      "site_url": "https://builtin.com/jobs",
+      "auth": "No API credentials specified; use public site access where permitted.",
+      "retrieval": "Site UI or permitted search provider; no public general search API confirmed.",
+      "verification": "Follow to employer requisition and verify application state."
+    },
+    {
+      "source_id": "indeed_jobs",
+      "name": "Indeed",
+      "category": "job_board",
+      "connector_type": "browser_or_search_provider",
+      "site_url": "https://www.indeed.com/jobs",
+      "auth": "No general job-seeker API credentials specified; approved partner access may differ.",
+      "retrieval": "Site UI or permitted search provider. Indeed developer material found is focused on employer job feeds, Indeed Apply, and disposition integrations.",
+      "verification": "Inspect the specific posting and current Apply state; snippets are insufficient."
+    },
+    {
+      "source_id": "dice_jobs",
+      "name": "Dice",
+      "category": "job_board",
+      "connector_type": "browser_or_search_provider",
+      "site_url": "https://www.dice.com/jobs",
+      "auth": "No public general search API confirmed.",
+      "retrieval": "Site UI or permitted search provider.",
+      "verification": "Verify on the specific job page and, where possible, the employer requisition."
+    },
+    {
+      "source_id": "wellfound_jobs",
+      "name": "Wellfound",
+      "category": "job_board",
+      "connector_type": "browser_or_search_provider",
+      "site_url": "https://wellfound.com/jobs",
+      "auth": "Some site functionality may require a user session; do not store credentials here.",
+      "retrieval": "Site UI or permitted search provider; no public general search API confirmed.",
+      "verification": "Verify exact employer posting and application path."
+    },
+    {
+      "source_id": "ziprecruiter_mcp",
+      "name": "ZipRecruiter Job Search MCP",
+      "category": "job_board",
+      "connector_type": "hosted_mcp_streamable_http",
+      "endpoint": "https://api.ziprecruiter.com/mcp",
+      "docs_url": "https://api.ziprecruiter.com/mcp/docs",
+      "auth": "Vendor docs state the HTTP MCP transport does not require end-user OAuth.",
+      "retrieval": "Discover tools at connection time; documented tool: search_jobs. Results are paginated and limited per call.",
+      "verification": "Open the linked ZipRecruiter posting; hand off to employer application page when available."
+    },
+    {
+      "source_id": "google_job_discovery",
+      "name": "Google job results / web discovery",
+      "category": "search_engine",
+      "connector_type": "browser_or_search_provider",
+      "site_url": "https://www.google.com/search?q=jobs",
+      "auth": "Depends on chosen search provider.",
+      "retrieval": "Use a permitted web-search connector. Do not treat Google Jobs as a public job-search API.",
+      "verification": "Use results only to discover specific postings; verify on the employer or board posting.",
+      "notes": "Google Custom Search JSON API requires an API key and search-engine ID, is closed to new customers, and existing customers must transition by 2027-01-01."
+    },
+    {
+      "source_id": "workopolis_jobs",
+      "name": "Workopolis",
+      "category": "job_board",
+      "connector_type": "browser_or_search_provider",
+      "site_url": "https://www.workopolis.com/",
+      "auth": "No public general search API confirmed.",
+      "retrieval": "Site UI or permitted search provider.",
+      "verification": "Verify specific job posting and employer application path."
+    },
+    {
+      "source_id": "canada_job_bank",
+      "name": "Government of Canada Job Bank",
+      "category": "government_job_board",
+      "connector_type": "manual_browser_only",
+      "site_url": "https://www.jobbank.gc.ca/",
+      "auth": "No API credentials specified.",
+      "retrieval": "Manual use of the site only; do not use automated bots, crawlers, or scraping under the published terms.",
+      "verification": "Inspect the exact posting and employer/application instructions."
+    },
+    {
+      "source_id": "usajobs_api",
+      "name": "USAJOBS",
+      "category": "government_job_board",
+      "connector_type": "public_api",
+      "base_url": "https://data.usajobs.gov",
+      "search_endpoint": "GET /api/Search",
+      "docs_url": "https://developer.usajobs.gov/api-reference/get-api-search",
+      "auth": "USAJOBS API key required; request through the USAJOBS API request process. Keep the key in a secret store.",
+      "pagination": { "page_parameter": "Page", "page_size_parameter": "ResultsPerPage", "maximum_page_size": 500 },
+      "verification": "Retrieve/open the exact announcement; treat a closed announcement or expired deadline as closed."
+    },
+    {
+      "source_id": "albuquerque_city_jobs",
+      "name": "City of Albuquerque Jobs",
+      "category": "government_employer",
+      "connector_type": "browser",
+      "site_url": "https://www.cabq.gov/jobs",
+      "auth": "Public discovery pages; application portal may require an account.",
+      "retrieval": "Follow the city careers page to its current job portal and specific requisition.",
+      "verification": "Check job-specific deadline and active application action."
+    },
+    {
+      "source_id": "pnm_txnm_careers",
+      "name": "PNM / TXNM Energy Careers",
+      "category": "employer_careers",
+      "connector_type": "browser",
+      "site_url": "https://careers.txnmenergy.com/",
+      "auth": "Public job pages; application may require an account.",
+      "retrieval": "Employer job board and exact requisition page.",
+      "verification": "Confirm a functioning application action on the exact requisition."
+    },
+    {
+      "source_id": "intel_careers",
+      "name": "Intel Careers (including Rio Rancho)",
+      "category": "employer_careers",
+      "connector_type": "browser",
+      "site_url": "https://jobs.intel.com/",
+      "auth": "Public discovery pages; application may require an account.",
+      "retrieval": "Search official employer careers site and open exact requisition.",
+      "verification": "Do not rely on undocumented Workday or other internal endpoints."
+    },
+    {
+      "source_id": "local_union_apprenticeship_sites",
+      "name": "Local unions and apprenticeship programs",
+      "category": "apprenticeship_employer",
+      "connector_type": "browser_per_site",
+      "site_url": null,
+      "auth": "Varies by local organization.",
+      "retrieval": "Create one profile per official local union, JATC, or apprenticeship site; do not use a generic search page as the resource.",
+      "verification": "Check current intake window, application steps, fees, training/pay progression, travel range, and requirements on the official program page."
+    },
+    {
+      "source_id": "local_utilities_and_commercial_employers",
+      "name": "Local utilities and commercial employers",
+      "category": "employer_careers",
+      "connector_type": "browser_per_site",
+      "site_url": null,
+      "auth": "Varies by employer.",
+      "retrieval": "Create one profile per official employer careers site, then follow exact requisition URLs.",
+      "verification": "Confirm application action and practical requirements on the employer posting."
+    },
+    {
+      "source_id": "un_careers",
+      "name": "UN Careers (UN Secretariat)",
+      "category": "international_organization",
+      "connector_type": "browser",
+      "site_url": "https://careers.un.org/",
+      "job_feed_url": "https://careers.un.org/jobfeed?isPage=true",
+      "auth": "Public vacancy discovery; candidate profile required to apply.",
+      "retrieval": "Use official job feed and individual job descriptions; no supported public search API specified here.",
+      "verification": "Check exact duty station, nationality/eligibility, deadline, and application portal."
+    },
+    {
+      "source_id": "world_bank_group_careers",
+      "name": "World Bank Group Careers (World Bank and IFC)",
+      "category": "international_organization",
+      "connector_type": "browser",
+      "site_url": "https://www.worldbank.org/ext/en/careers",
+      "current_openings_url": "https://worldbankgroup.csod.com/ux/ats/careersite/1/home",
+      "auth": "Public discovery; application portal may require an account.",
+      "retrieval": "Official careers landing page links to current openings; IFC uses the World Bank Group careers ecosystem.",
+      "verification": "Open exact vacancy and verify closing date, recruitment type, location, and eligibility."
+    },
+    {
+      "source_id": "imf_careers",
+      "name": "International Monetary Fund Careers",
+      "category": "international_organization",
+      "connector_type": "browser",
+      "site_url": "https://www.imf.org/en/About/Careers",
+      "auth": "Public discovery; candidate account required to apply through IMF job portal.",
+      "retrieval": "Use IMF careers page and its linked job portal; the IMF states applications are submitted through its site.",
+      "verification": "Check vacancy-specific location/eligibility and deadline."
+    },
+    {
+      "source_id": "idb_careers",
+      "name": "Inter-American Development Bank Careers",
+      "category": "international_organization",
+      "connector_type": "browser",
+      "site_url": "https://www.iadb.org/en/who-we-are/careers",
+      "auth": "Public discovery; application may require an account.",
+      "retrieval": "Official careers page and linked vacancy portal.",
+      "verification": "Check specific posting for duty station, work authorization, and closing date."
+    },
+    {
+      "source_id": "oecd_careers",
+      "name": "OECD Careers",
+      "category": "international_organization",
+      "connector_type": "browser",
+      "site_url": "https://www.oecd.org/en/about/careers.html",
+      "partner_job_board_url": "https://oecd.impactpool.org/vacancies",
+      "auth": "Public discovery; application through the official vacancy process.",
+      "retrieval": "Official OECD careers and vacancy pages; Impactpool may be used for discovery.",
+      "verification": "Use the OECD vacancy/application page as authoritative."
+    },
+    {
+      "source_id": "reliefweb_jobs_api",
+      "name": "ReliefWeb Jobs API",
+      "category": "development_humanitarian",
+      "connector_type": "public_api_with_appname",
+      "base_url": "https://api.reliefweb.int/v2",
+      "search_endpoint": "GET or POST /jobs",
+      "single_record_endpoint": "GET /jobs/{id_or_uuid}",
+      "docs_url": "https://apidoc.reliefweb.int/read/resources/jobs/",
+      "auth": "Every API request requires a pre-approved appname query parameter. Request/approve one before use.",
+      "pagination": "Use the API query fields and pagination described in ReliefWeb read/search documentation.",
+      "verification": "Follow exact vacancy URL and verify at the recruiting organization."
+    },
+    {
+      "source_id": "devex_jobs",
+      "name": "Devex Jobs",
+      "category": "development_humanitarian",
+      "connector_type": "browser_or_search_provider",
+      "site_url": "https://www.devex.com/jobs",
+      "auth": "Some features may require a user account.",
+      "retrieval": "Site UI or permitted search provider; no public general search API confirmed.",
+      "verification": "Verify vacancy and application state on the employer site."
+    },
+    {
+      "source_id": "impactpool_jobs",
+      "name": "Impactpool Jobs",
+      "category": "development_humanitarian",
+      "connector_type": "browser_or_search_provider",
+      "site_url": "https://www.impactpool.org/jobs",
+      "auth": "Some features may require a user account.",
+      "retrieval": "Site UI or permitted search provider.",
+      "verification": "Use the recruiting organization's official vacancy page for final verification."
+    },
+    {
+      "source_id": "globaljobs",
+      "name": "GlobalJobs",
+      "category": "development_humanitarian",
+      "connector_type": "browser_or_search_provider",
+      "site_url": "https://www.globaljobs.org/",
+      "auth": "Public discovery pages where available.",
+      "retrieval": "Site UI or permitted search provider.",
+      "verification": "Verify vacancy on the employer's official site."
+    },
+    {
+      "source_id": "interaction_jobs",
+      "name": "InterAction Jobs",
+      "category": "development_humanitarian",
+      "connector_type": "browser_or_search_provider",
+      "site_url": "https://www.interaction.org/jobs/",
+      "auth": "Public discovery pages where available.",
+      "retrieval": "Site UI or permitted search provider.",
+      "verification": "Verify vacancy on the nonprofit employer's official site."
+    },
+    {
+      "source_id": "ngo_careers_individual",
+      "name": "Individual NGO and UN-agency careers sites",
+      "category": "development_humanitarian",
+      "connector_type": "browser_per_site",
+      "site_url": null,
+      "auth": "Varies by organization and application portal.",
+      "retrieval": "Create one resource profile per official NGO/agency careers domain or shared ATS; discover candidates via approved web search.",
+      "verification": "Use the exact employer posting as source of truth for eligibility, deadline, and application acceptance."
+    },
+    {
+      "source_id": "greenhouse_public_job_board",
+      "name": "Greenhouse public job board API",
+      "category": "ats",
+      "connector_type": "public_api",
+      "base_url": "https://boards-api.greenhouse.io/v1/boards/{board_token}/jobs",
+      "docs_url": "https://docs.greenhouse.io/job-board.html",
+      "auth": "Public GET endpoints do not require authentication.",
+      "retrieval": "Replace {board_token} with the employer's Greenhouse board token; use job-specific endpoint when needed.",
+      "verification": "Use returned job URL/application URL; API listings support discovery, not proof that submission succeeds."
+    },
+    {
+      "source_id": "lever_public_postings",
+      "name": "Lever public postings API",
+      "category": "ats",
+      "connector_type": "public_api",
+      "base_url": "https://api.lever.co/v0/postings/{site}",
+      "docs_url": "https://github.com/lever/postings-api",
+      "auth": "Public listing reads are available without employer write credentials; write/apply integrations are separate.",
+      "retrieval": "Replace {site} with the employer's Lever site name; follow returned show/apply URLs.",
+      "verification": "Check the exact posting/application page."
+    },
+    {
+      "source_id": "ashby_public_job_board",
+      "name": "Ashby public job postings API",
+      "category": "ats",
+      "connector_type": "public_api",
+      "base_url": "https://api.ashbyhq.com/posting-api/job-board/{JOB_BOARD_NAME}",
+      "docs_url": "https://developers.ashbyhq.com/docs/public-job-posting-api",
+      "auth": "Public job-board read endpoint; no credentials specified in the public API example.",
+      "retrieval": "Replace {JOB_BOARD_NAME} with the employer's Ashby job-board name; include includeCompensation=true when useful.",
+      "verification": "Open the returned posting URL and validate current application action."
+    },
+    {
+      "source_id": "workday_public_careers",
+      "name": "Workday employer career sites",
+      "category": "ats",
+      "connector_type": "browser_per_employer",
+      "base_url": "https://{employer_tenant}.myworkdayjobs.com/{career_site}",
+      "auth": "Public discovery may be available; applications commonly require a candidate account.",
+      "retrieval": "Use the employer's public career page and exact requisition. No stable documented public job-seeker search API specified here.",
+      "verification": "Do not treat indexed Workday text or undocumented internal JSON as proof of an open application."
+    },
+    {
+      "source_id": "other_employer_ats",
+      "name": "Other employer career systems",
+      "category": "ats",
+      "connector_type": "browser_or_documented_vendor_api",
+      "base_url": null,
+      "auth": "Determine per ATS and employer; keep secrets in a secret manager, never in this profile file.",
+      "retrieval": "Identify the ATS from the official employer careers link. Use its documented public posting API only when available; otherwise use browser/site access.",
+      "verification": "Always retain and check the specific employer requisition URL."
+    }
+  ]
+}

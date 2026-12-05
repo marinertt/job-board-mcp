@@ -1,4 +1,7 @@
 .venv/
+node_modules/
+frontend/.env.local
+frontend/.env.*.local
 .ruff_cache/
 __pycache__/
 *.py[cod]

@@ -1,8 +1,6 @@
-"""Input models deliberately exclude user-owned application fields."""
+"""Job-board adapter output model."""
 
-from typing import Literal
-
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict
 
 
 class JobHit(BaseModel):
@@ -19,22 +17,3 @@ class JobHit(BaseModel):
     source_job_id: str = ""
     application_url: str = ""
     deadline: str = ""
-
-
-class Verification(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-    status: Literal["Open", "Closed", "Unclear"]
-    checked_at: str
-    evidence_url: str
-    reason: str
-    evidence_type: str = "unverified"
-
-
-class JobFilters(BaseModel):
-    query: str = ""
-    location: str = ""
-    source_id: str = ""
-    availability: str = ""
-    region: str = ""
-    application_status: str = ""
-    limit: int = Field(default=100, ge=1, le=10000)

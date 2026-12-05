@@ -1,0 +1,26 @@
+{
+  "resources": [
+    {
+      "category": "other",
+      "id": "greenhouse_public_job_board",
+      "name": "Greenhouse public job board API",
+      "supported_adapter": "greenhouse",
+      "endpoint_template": "https://boards-api.greenhouse.io/v1/boards/{board_token}/jobs",
+      "documentation_url": "https://docs.greenhouse.io/job-board.html",
+      "authentication": "Public GET endpoints do not require authentication.",
+      "retrieval": "Replace {board_token} with the employer's Greenhouse board token; use job-specific endpoint when needed.",
+      "verification": "Use returned job URL/application URL; API listings support discovery, not proof that submission succeeds."
+    },
+    {
+      "category": "other",
+      "id": "lever_public_postings",
+      "name": "Lever public postings API",
+      "supported_adapter": "lever",
+      "endpoint_template": "https://api.lever.co/v0/postings/{site}",
+      "documentation_url": "https://github.com/lever/postings-api",
+      "authentication": "Public listing reads are available without employer write credentials; write/apply integrations are separate.",
+      "retrieval": "Replace {site} with the employer's Lever site name; follow returned show/apply URLs.",
+      "verification": "Check the exact posting/application page."
+    }
+  ]
+}

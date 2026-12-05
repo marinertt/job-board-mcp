@@ -7,10 +7,8 @@ import httpx
 
 from job_board_mcp.sources import (
     SourceUnavailable,
-    load_sources,
     safe_get,
     search_source,
-    source_tool_name,
     validate_public_dns,
     validate_url_shape,
 )
@@ -47,7 +45,7 @@ class SourceTests(unittest.IsolatedAsyncioTestCase):
             ]
         }
         with patch("job_board_mcp.sources.safe_get", AsyncMock(return_value=response(payload))):
-            jobs = await search_source(source, query="Data Engineer", location="DC")
+            jobs = await search_source(source)
         self.assertEqual(len(jobs), 2)
         self.assertEqual(jobs[0].posting_date, "Unknown")
         self.assertEqual(jobs[0].description, "Python")
@@ -169,18 +167,6 @@ class SourceTests(unittest.IsolatedAsyncioTestCase):
         ]:
             with self.assertRaises(SourceUnavailable, msg=url):
                 validate_url_shape(url)
-
-    def test_default_catalog_has_manual_sources(self):
-        self.assertTrue(any(x.get("adapter") == "manual" for x in load_sources()))
-
-    def test_source_tool_names_are_configurable_and_validated(self):
-        self.assertEqual(source_tool_name({"id": "my-board"}), "search_my-board")
-        self.assertEqual(
-            source_tool_name({"id": "my-board", "tool_name": "search_custom"}),
-            "search_custom",
-        )
-        with self.assertRaisesRegex(ValueError, "tool_name"):
-            source_tool_name({"id": "my-board", "tool_name": "bad name"})
 
 
 if __name__ == "__main__":

@@ -1,69 +1,94 @@
-# Add a source
+# Job source adapters
 
-Start with official, documented public feeds where possible. Respect the source's terms, API access rules, rate limits and robots guidance. Do not bypass login, CAPTCHAs or access restrictions. A source's listing API and its application state are separate concerns.
+The browser keeps the user-controlled `resources.json` catalog and sends only
+its `job_board` entries to the search endpoint. Other resource categories are
+not needed for job searches and should not be included in that request.
+Resources are validated and are never saved by the service.
 
-## Implemented discovery
+The app starts with [`job-source-resource-profiles.json`](../job-source-resource-profiles.json).
+Its `profiles` envelope is accepted by catalog validation and converted to
+`resources`, preserving all metadata and the original `source_category`.
+Unconnected entries are `other` references with explicit connection requirements.
+The UI lists their links and reports searchable versus reference counts.
+This catalog currently has no configured direct API sources: ATS URLs contain
+employer placeholders, some APIs require credentials, and browser sources have
+no direct API adapter. Use GlobalJobs and Built In for free public retrieval, or add an employer board or approved feed.
+GlobalJobs and Built In are executable free HTTP sources. Catalogs containing only references return a configuration error.
 
-- **Greenhouse employer boards:** the public Job Board API lists published job posts and returns specific employer-board job details. `updated_at` is not silently treated as the original posting date.
-- **Lever employer boards:** the public Postings API returns individual postings with hosted and application URLs. A listing is captured as a hit; verification separately checks the exact application path.
+## Source prompt and catalog validation
 
-The catalog may also describe LinkedIn, Built In, Indeed, Dice, Wellfound, ZipRecruiter, Canadian boards, government and development-sector sites. Catalog presence means “recognized search source,” not “working scraper.” Manual-only entries must report that limitation explicitly.
+The Resources panel exposes a copyable prompt for an external AI tool. Users
+verify sources independently, paste the returned JSON into the import field,
+and explicitly add it to the in-memory catalog. The app validates structure
+and merges non-duplicate entries; it does not probe sources during catalog
+validation. Catalogs allow up to 50 entries, while each search accepts at most
+five `job_board` resources.
 
-## Source-specific MCP tools
+The FastMCP `resources://schema` resource describes the catalog shape; it does
+not contain or retrieve a user's catalog. Since the service is stateless, the
+caller supplies the selected job-board entries as search input.
+MCP callers should pass those entries through `job_board_resources`, not send
+the entire catalog to `search_jobs`.
 
-Each enabled Greenhouse or Lever source is exposed as its own MCP search tool.
-Set the optional `tool_name` in source configuration to choose the exact name;
-otherwise the server derives `search_<source-id>`, replacing unsupported
-characters with underscores. Disabled and manual-only sources do not get search
-tools. The generic `search_jobs(source_id, ...)` tool remains available.
+## Greenhouse and Lever
 
-All source-specific tools use the same adapter and audit path: capture every
-returned specific posting before filtering the response. `list_sources` and
-`jobboards://catalog` expose the effective tool name so clients can discover
-which tool corresponds to each configured source.
+Greenhouse and Lever `job_board` resources use `adapter: "greenhouse"` or
+`adapter: "lever"`, require an `id` and `name`, and supply their public board
+identifier as `board_token`. Searches call only the corresponding public
+job-board endpoint; catalog validation itself makes no network requests.
 
-Primary API documentation: [Greenhouse](https://developers.greenhouse.io/job-board.html) and [Lever](https://github.com/lever/postings-api).
+Example:
 
-## Adapter contract
+```json
+{
+  "resources": [
+    {
+      "category": "job_board",
+      "id": "sample-greenhouse",
+      "name": "Example employer",
+      "adapter": "greenhouse",
+      "board_token": "replace-with-an-approved-board-token"
+    }
+  ]
+}
+```
 
-`search_source(source, query, location)` returns normalized `JobHit` objects. Return every specific posting fetched from the chosen board; the server audits them before applying presentation filters. Do not hide exclusions, uncertain matches or closed results during normalization.
+Replace the placeholder before searching. A search accepts at most five job
+boards and caps each source at 25 results. The service reports source failures
+explicitly and does not turn failed/blocked requests into confirmed empty
+results.
 
-Each hit should include:
+## RSS and JSON feeds
 
-- Specific stable URL, source ID and employer requisition ID when known.
-- Employer, title and the primary eligible location.
-- Posting date only if established; otherwise `Unknown` and any relative wording in `posting_date_note`.
-- Application URL and deadline if supplied by the exact source.
-- Work arrangement only when supported by evidence; “remote” is not automatically “US-wide remote.”
+Feed resources require all of the following:
 
-Use a stable job-specific URL as the key. Keep job-defining query parameters. Never store a generic careers/search page as if it were one opening.
+- `category: "job_board"`, an `id`, and a `name`
+- `adapter: "rss"` or `adapter: "json"`
+- `approved_host` exactly matching the feed URL hostname
+- `publisher_permits_reuse: true`
+- an `attribution_url`
+- an operator allowlist entry in `APPROVED_FEED_HOSTS`
 
-## Verification contract
+Publisher permission and attribution are operational requirements, not
+technical guesses. Do not configure feeds until both are confirmed. Feed hosts
+are fixed to the operator allowlist; arbitrary user URLs are rejected.
 
-`verify_posting(job)` returns a typed `Verification`, not a bare boolean. Record status, check timestamp, evidence URL, evidence type and reason. An accessible description or search card is not acceptance evidence.
+## Unsupported sources
 
-For a new provider:
+LinkedIn and Indeed are not queried or scraped. They may be represented as
+link-out/reference resources, but never as executable adapters. Do not
+implement login, CAPTCHA, robots-policy, or access-control bypasses.
 
-1. Validate the initial HTTPS URL, allowed host and public destination.
-2. Fetch with a timeout, bounded response size and controlled redirects.
-3. Revalidate every redirect destination. A generic or expired job search is a closure signal, not a successful application.
-4. Check the exact requisition and deadline before accepting Apply evidence.
-5. Require a job-bound application action/form or documented employer acceptance state for Open.
-6. Return Unclear when the page is unsupported, blocked, inaccessible or ambiguous.
+## Free public HTTP retrieval
 
-A generic footer “Apply,” unrelated recommended-job cards, an indexed Workday description and a login page without the exact requisition do not satisfy the gate. Employer 404/410 and explicit removed/expired signals should be handled deliberately; other failures must not be misreported as closure.
+Run Search uses no paid discovery provider. GlobalJobs (`globaljobs`) and Built In
+(`builtin_jobs`) from the source catalog are normalized to `public_http` resources.
+Their fixed public RSS/HTML endpoints require no API keys. Other catalog entries
+retain their connection requirements as references. Direct Greenhouse/Lever and
+approved feeds continue to work. Each source is capped at 25 listings before
+filtering; results are not exhaustive or proof of application availability.
 
-## Required tests
-
-Use fixture bodies and `httpx.MockTransport`; do not make the test suite depend on today's public listings. Cover:
-
-- All surfaced URLs are returned even when they fail a filter or policy exclusion.
-- Query and location filtering happens after audit capture.
-- Posting-date uncertainty and relative wording survive normalization.
-- A genuine job-specific application path can establish Open.
-- Plain job text, footer Apply links and broken pages remain Unclear.
-- Expired deadline, removed-job text and generic redirects produce Closed.
-- Private IPs, URL credentials, unapproved hosts, unsafe redirects and oversized bodies are rejected safely.
-- Reopened postings need new positive evidence.
-
-Future search-provider integration should be a separate adapter with user-supplied credentials. This repository does not export ChatGPT web-search access or reuse its connectors as if they were public APIs.
+The adapters check robots rules, validate public DNS and redirects, and bound
+response size and request duration. No login or access-control workaround is used.
+Paid `web_discovery: true` requests are rejected before network activity.
+Behave `@live_public` checks both real public sources without credentials.

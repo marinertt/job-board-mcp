@@ -27,6 +27,14 @@ class GitHubPagesBuildTests(unittest.TestCase):
                 page,
             )
             self.assertIn("MCP client", page)
+            self.assertNotIn('class="mark"', page)
+            self.assertIn(
+                "Static demo: searches and MCP actions are simulated; data stays in this browser.",
+                page,
+            )
+            self.assertIn('body[data-mode="static"] .job-description { display: none; }', page)
+            self.assertIn("Fictional sample postings", page)
+            self.assertIn("<h1>Request and response</h1>", page)
             self.assertIn('id="profiles-panel"', page)
             self.assertNotIn('id="profile-select"', page)
             self.assertIn('id="create-profile"', page)

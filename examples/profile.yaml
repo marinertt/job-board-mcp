@@ -1,0 +1,12 @@
+profiles:
+  General:
+    search_criteria:
+      titles:
+        - engineer
+      companies: []
+      locations: []
+      keywords: []
+    filters:
+      must_include: []
+      must_exclude: []
+active_profile: General

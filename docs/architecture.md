@@ -1,68 +1,83 @@
 # Architecture
 
-The useful separation is between **finding a URL**, **proving its application state**, and **deciding it belongs in a curated view**. Those are different operations and produce different evidence.
+The deployed service is stateless with respect to user content. The browser
+owns the working session; the Python service receives each request's complete
+validated inputs and returns structured data or response bytes.
 
 ```mermaid
-flowchart TD
-  A["MCP client or LLM host"] --> B["MCP server"]
-  B --> C["Public source adapters"]
-  B --> D["Local audit store"]
-  C --> D
-  D --> E["Availability verification"]
-  E --> D
-  D --> F["Policy and promotion gate"]
-  F --> G["Curated views and CSV export"]
+flowchart LR
+  Browser["React + TypeScript<br/>tab memory"] -->|REST / JSON| API["Python FastAPI<br/>single Cloud Run service"]
+  Browser -->|Streamable HTTP| JobMCP["Job Search MCP"]
+  API --> Logic["Shared request-scoped services"]
+  JobMCP --> Logic
+  Logic --> Boards["Approved Greenhouse / Lever / feed sources"]
 ```
 
-## Capabilities
+The Docker image contains both the Python application and production React
+build. Firebase Hosting is not part of this deployment model.
 
-| Primitive | Name | Responsibility |
-| --- | --- | --- |
-| Tool | `list_sources` | Return source IDs, capabilities and limitations |
-| Tool | `search_jobs` | Fetch a supported board by source ID, audit all surfaced specific posts, then return a filtered view |
-| Tool | Configured source search tools | One tool per enabled Greenhouse/Lever source; name is configured or derived from source ID |
-| Tool | `filter_jobs` | Query the already-captured audit; never discover new jobs |
-| Tool | `import_hits` | Capture specific URLs from outside discovery; no user-field overwrite |
-| Tool | `check_posting` | Recheck one exact posting and append availability evidence/history |
-| Tool | `get_recheck_queue` | Return due work, prioritizing the active workflow |
-| Tool | `promote_job` | Apply fresh-Open and policy gates, then add or update a curated entry |
-| Tool | `export_jobs` | Return CSV content; does not write an arbitrary server-side file |
-| Resource | `jobboards://catalog` | Read-only source catalog |
-| Resource template | `jobboard://{source_id}` | One source's configuration and supported behavior |
-| Resource | `jobs://audit` | Read-only current audit snapshot |
-| Resource | `policy://profile` | The configured search/promotion profile |
-| Prompt | `discovery_queries` | Generate title/location/source query instructions |
-| Prompt | `run_job_check` | Return the portable capture/check/assess/report workflow |
-| Prompt | `assess_job` | Guide evidence-based technical, cultural and practical assessment |
-| Prompt | `report_changes` | Guide a concise delta report rather than repeating unchanged leads |
+## Trust and data boundaries
 
-Resources do not automatically load websites. A host chooses whether to read a
-resource. A model or client chooses whether to call a tool. A person or host
-selects a prompt. This package exposes importable client/server classes and
-does not include a command-line launcher.
+| Component | State/role |
+|---|---|
+| Browser | Holds profile, resource catalog, results, and 30-minute timer in tab memory |
+| REST API | Validates bounded profile/resource requests and shares service logic with MCP |
+| MCP surfaces | Accept validated structured data only; never accept document bytes or retain workflows |
+| Adapters | Make bounded HTTPS GET requests to approved hosts; never submit applications |
+| Cloud Run | Stateless, scales to zero, low maximum instance count; no user-content database or object store |
 
-## Evidence and state
+No profile, resource, search result, or request content is written to a
+database, Cloud Storage, persistent disk, browser localStorage/IndexedDB, task
+queue, or logs. Request bodies are excluded from request logging.
 
-| State | Meaning | Curated promotion |
-| --- | --- | --- |
-| `Unclear` | Current acceptance has not been established | Denied |
-| `Open` | A supported exact application path or employer-requisition evidence was verified | Allowed only while fresh and policy-eligible |
-| `Closed` | Closure text, removed/generic redirect, expired deadline or supported employer evidence confirms closure | Denied |
+## Request flows
 
-A fresh check means no older than 24 hours at promotion time. Fetch errors, blocked pages and unsupported hosts remain `Unclear`, not `Open`. Reopening needs fresh positive evidence; cached text is insufficient.
+1. The browser starts a signed, short-lived working session and supplies
+   validated input with each REST or MCP operation.
+2. Profile and resource data are validated on both sides. Search requests
+   query at most five configured sources, cap results per source, deduplicate,
+   apply deterministic filters, and retain counts and source failures.
+3. Session expiry or tab closure clears volatile results. The user can
+   explicitly download reusable profile/resource files before expiry.
 
-Raw records retain all URLs surfaced. Canonicalization removes known tracking-only parameters rather than stripping every query string: `jk`, requisition identifiers and similar job-defining fields must survive. URL aliases are kept for auditability and should not create duplicate curated recommendations.
+The API is request-scoped: Cloud Run instance memory, affinity, and local files
+are not used to preserve state. The signed session token carries a search
+counter for the normal browser flow, but is replayable without shared
+anti-replay state. Per-IP and public MCP throttling must be enforced at the
+deployment layer.
 
-The audit's availability history and curated warning/visibility state are separate from the user-owned application status and notes. A closure must not turn an `applied` decision into `no` or delete its history.
+## Current service capabilities
 
-## Runtime responsibilities
+| Surface | Tools/operations |
+|---|---|
+| Job Search MCP | `validate_profile`, `suggest_profile_from_text`, `analyze_job_source`, `search_jobs`, `explain_filter_counts` |
+| REST | Session, profile/resource validation and suggestions, source analysis, search/filter explanations |
 
-The server is the policy/data boundary. It performs source access, persistence, checks and promotion validation. The client is a transport/application boundary. It discovers capabilities, sends arguments and displays results.
+Resume processing and role tracking are deferred to a later release; no related
+REST routes, MCP tools, or UI are shipped now. Profile drafting is available
+with a user-supplied OpenAI API key. Deterministic search does not require AI.
 
-Neither is a scheduler. An external scheduler may invoke a deterministic CLI workflow or an LLM host may orchestrate the returned monitor prompt. The three-day discovery window and recheck queue remain useful outside ChatGPT, but must be run by an actual host/job runner.
+Natural-language profile and source inputs produce drafts only; the user must
+review and explicitly accept before updating the in-memory configuration.
+Profile drafting uses a dedicated system prompt and a user-supplied OpenAI key;
+the key is forwarded only as authorization and not retained. Profile drafts
+separate general search criteria from include/exclude filters. Source analysis
+never probes arbitrary websites or attempts sign-in. Unknown or login-required
+sources can be retained only as manual links. Certification inventories are
+held inside each named profile rather than in a separate panel or file.
 
-The server has no application-submission capability. GET-only network access is deliberate. A candidate remains responsible for evaluating a role and applying through the employer's normal channel.
+See [`tech_spec.md`](../tech_spec.md) for all contracts and limits.
 
-## Repository validation
+## Free public HTTP retrieval
 
-The GitHub Actions quality and security workflow is development-time infrastructure, separate from the runtime flow above. Its checks and vulnerability issue/remediation process are documented in [Security and privacy](security.md#vulnerability-detection-and-remediation).
+Run Search uses no paid discovery provider. GlobalJobs (`globaljobs`) and Built In
+(`builtin_jobs`) from the source catalog are normalized to `public_http` resources.
+Their fixed public RSS/HTML endpoints require no API keys. Other catalog entries
+retain their connection requirements as references. Direct Greenhouse/Lever and
+approved feeds continue to work. Each source is capped at 25 listings before
+filtering; results are not exhaustive or proof of application availability.
+
+The adapters check robots rules, validate public DNS and redirects, and bound
+response size and request duration. No login or access-control workaround is used.
+Paid `web_discovery: true` requests are rejected before network activity.
+Behave `@live_public` checks both real public sources without credentials.
