@@ -311,6 +311,32 @@ versions and reachability before accepting or dismissing findings. Review availa
 base-image/OS and package fixes and rebuild/rescan before publication. This is a
 snapshot of that existing image, not a scan of a newly rebuilt or deployed digest.
 
+**Remediation validation (2026-12-06):** The release runtime now uses
+`python:3.15-alpine`, applies `apk upgrade --no-cache` during the build, and runs
+as UID 10001. This removes the Debian util-linux/login/mount, systemd/udev,
+Perl and other OS packages implicated in the baseline instead of suppressing
+their unfixed advisories. The validated image uses Alpine 3.24.4, OpenSSL 3.5.10
+and zstd 1.6.0. Security floors require `msgpack>=1.2.3`, `urllib3>=2.8.0`
+and build-time `setuptools>=78.1.1`; pip, setuptools and wheel are removed from
+the runtime after installation. The validated installed versions were msgpack
+1.2.4 and urllib3 2.8.0; MCP remains on the compatible v1 API.
+
+Local image `job-board-mcp:remediated`, ID
+`sha256:e7053db3d66dc47bede2270dc2ae2e0efbad680b8b5ce213e8c2e57218b00da7`,
+was scanned with Trivy 0.77.0 and a freshly downloaded vulnerability database.
+Both OS and Python library scan results contained **zero HIGH/CRITICAL matches**
+and the scan exited zero. The same gate still includes unfixed findings; no
+advisory ignore or severity exception was added. This is a local candidate
+snapshot, not a claim that an existing deployment was patched or that future
+scans will remain clean. CI must rebuild and rescan the PR before release.
+
+The built Alpine runtime passed 53 unit tests, 14 Behave component scenarios,
+two live public-source Behave scenarios (Built In and GlobalJobs),
+and a production startup smoke test (health endpoint and built frontend both
+returned HTTP 200). Native gRPC/cryptography/Firebase imports and non-root UID
+were checked. Alpine uses musl rather than glibc, so new native dependencies
+must be verified against this image.
+
 ### 11.4 Security regression and release criteria
 
 Keep existing Behave component, browser and opt-in live-source checks. Add the
