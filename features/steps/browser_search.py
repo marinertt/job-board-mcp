@@ -223,3 +223,138 @@ def check_free_rendering(context):
     expect(context.page.get_by_role("link", name="View posting")).to_have_attribute(
         "href", "https://builtin.com/job/catalog-data-engineer/123456"
     )
+
+
+@given("the search returns spreadsheet formula text and a source failure")
+def export_fixture(context):
+    context.export_jobs = [
+        {
+            "source_id": "fixture",
+            "source": "Fixture Board",
+            "title": "=1+1",
+            "company": "+SUM(1,1)",
+            "location": "Remote",
+            "url": "https://builtin.com/job/example/123",
+            "posting_date": "Unknown",
+            "filter_status": "passed",
+            "exclusion_reasons": [],
+            "description": '@SUM(1,1)\n"Résumé, SQL"',
+            "retrieved_at": "2026-12-05T12:00:00Z",
+        },
+        {
+            "source_id": "fixture",
+            "source": "Fixture Board",
+            "title": "-SUM(1,1)",
+            "company": "Example",
+            "location": "Remote",
+            "url": "https://builtin.com/job/example/456",
+            "posting_date": "Unknown",
+            "filter_status": "excluded",
+            "exclusion_reasons": ["Excluded fixture"],
+            "description": "Second result",
+        },
+    ]
+    response = {
+        "complete": False,
+        "results": context.export_jobs,
+        "raw_results": context.export_jobs,
+        "source_errors": [{"source_id": "offline-board", "message": "Source unavailable"}],
+        "counts": {
+            "raw": 2,
+            "duplicates": 0,
+            "passed": 1,
+            "needs_review": 0,
+            "excluded_by_reason": {"Excluded fixture": 1},
+        },
+    }
+    context.page.route("**/api/jobs/search", lambda route: route.fulfill(json=response))
+
+
+@when("I select only passed results")
+def select_passed(context):
+    context.page.get_by_label("Filter results", exact=True).select_option("passed")
+    expect(context.page.locator(".job-card")).to_have_count(1)
+
+
+@when("I choose to export all results")
+def select_all_export_rows(context):
+    context.page.get_by_label("Export rows", exact=True).select_option("all")
+
+
+@when("I download the results as {file_format}")
+def download_export(context, file_format):
+    import tempfile
+    from pathlib import Path
+
+    context.page.get_by_label("Export format", exact=True).select_option(file_format)
+    directory = tempfile.TemporaryDirectory(prefix="job-board-export-test-")
+    context.add_cleanup(directory.cleanup)
+    with context.page.expect_download() as pending:
+        context.page.get_by_role("button", name="Download spreadsheet", exact=True).click()
+    download = pending.value
+    assert download.suggested_filename.endswith("." + file_format)
+    context.export_file = Path(directory.name) / download.suggested_filename
+    download.save_as(context.export_file)
+    assert download.failure() is None
+
+
+@then("the workbook contains literal job text and an incomplete-search summary")
+def check_workbook_download(context):
+    import zipfile
+    from xml.etree import ElementTree
+
+    ns = {"s": "http://schemas.openxmlformats.org/spreadsheetml/2006/main"}
+    with zipfile.ZipFile(context.export_file) as workbook:
+        assert workbook.testzip() is None
+        root = ElementTree.fromstring(workbook.read("xl/workbook.xml"))
+        assert [sheet.attrib["name"] for sheet in root.findall("s:sheets/s:sheet", ns)] == [
+            "Jobs",
+            "Search summary",
+        ]
+        jobs = ElementTree.fromstring(workbook.read("xl/worksheets/sheet1.xml"))
+        rows = jobs.findall("s:sheetData/s:row", ns)
+        assert len(rows) == 2  # header + current passed view only
+        cells = {cell.attrib["r"]: cell for cell in rows[1].findall("s:c", ns)}
+        assert cells["A2"].attrib["t"] == "inlineStr"
+        assert cells["A2"].findtext("s:is/s:t", namespaces=ns) == "=1+1"
+        assert cells["B2"].findtext("s:is/s:t", namespaces=ns) == "+SUM(1,1)"
+        assert (
+            cells["M2"].findtext("s:is/s:t", namespaces=ns) == context.export_jobs[0]["description"]
+        )
+        assert jobs.find("s:sheetViews/s:sheetView/s:pane", ns).attrib["state"] == "frozen"
+        for path in ("xl/worksheets/sheet1.xml", "xl/worksheets/sheet2.xml"):
+            sheet = ElementTree.fromstring(workbook.read(path))
+            assert sheet.findall(".//s:f", ns) == []
+        summary = workbook.read("xl/worksheets/sheet2.xml").decode()
+        assert "Incomplete: see source errors" in summary
+        assert "offline-board" in summary and "Source unavailable" in summary
+        assert "Engineering" in summary and "Current view: passed" in summary
+    assert context.page_errors == []
+
+
+@then("an empty view disables current-view downloads but allows all results")
+def check_empty_export_view(context):
+    context.page.get_by_label("Filter results", exact=True).select_option("review")
+    expect(
+        context.page.get_by_role("button", name="Download spreadsheet", exact=True)
+    ).to_be_disabled()
+    context.page.get_by_label("Export rows", exact=True).select_option("all")
+    expect(
+        context.page.get_by_role("button", name="Download spreadsheet", exact=True)
+    ).to_be_enabled()
+
+
+@then("the CSV includes both results with formula-like text neutralized")
+def check_csv_download(context):
+    import csv
+
+    with context.export_file.open(encoding="utf-8-sig", newline="") as file:
+        rows = list(csv.DictReader(file))
+    assert len(rows) == 2
+    assert rows[0]["Job title"] == "'=1+1"
+    assert rows[0]["Company"] == "'+SUM(1,1)"
+    assert rows[0]["Description"] == "'" + context.export_jobs[0]["description"]
+    assert rows[0]["Posting URL"] == context.export_jobs[0]["url"]
+    assert rows[1]["Job title"] == "'-SUM(1,1)"
+    assert rows[1]["Filter status"] == "excluded"
+    assert context.page_errors == []

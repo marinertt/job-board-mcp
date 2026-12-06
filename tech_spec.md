@@ -9,7 +9,7 @@
 
 The app searches configured job boards and compares postings with user-defined profiles. Resume processing and role tracking are not part of this release.
 
-The app has no SPARKTACUS account requirement at launch. Users can upload `resources.json` or `profile.yaml` to continue work or create new files and may download updated versions. Search results remain in the active session and cannot be downloaded.
+The app has no SPARKTACUS account requirement at launch. Users can upload `resources.json` or `profile.yaml` to continue work or create new files and may download updated versions. Search results remain in the active session unless the user explicitly downloads a local Excel/CSV file.
 
 A provider sign-in may be required to use an AI provider, but that is separate from a SPARKTACUS account. Provider connection and permission to use a provider's AI allowance must be optional and explicit.
 
@@ -39,7 +39,7 @@ Cloud Run should scale to zero while idle and have a low configured maximum inst
 - Users may upload existing `resources.json` or `profile.yaml`, or create them during the session.
 - Validate profile/resource structure and request sizes while preserving supplied values. Automatic content redaction is outside this release; resume processing is deferred. Provider keys remain confined to authorization headers and are never logged or retained.
 - Do not write search results, profiles, or resources to Cloud Storage, a database, persistent disk, task queue, browser localStorage/IndexedDB, or logs. The browser may keep working data in tab memory only; Cloud Run handles each request without relying on instance memory from prior requests.
-- No automatic save or overwrite. Only updated `resources.json` and `profile.yaml` are offered as reusable downloads. Do not offer a search-results download.
+- No automatic save or overwrite. Updated `resources.json` and `profile.yaml` remain reusable downloads. Users may explicitly export current-view or all deduplicated results to a local XLSX/CSV file generated in the browser.
 - Users can upload previously downloaded resource/profile files in a later session to continue work.
 - Keep only minimal operational metadata in logs, such as request ID, duration, status code, and tool name. Set the shortest practical log retention.
 
@@ -151,7 +151,7 @@ Suggested initial per-session limits:
 | Maximum Cloud Run instances | 2 |
 | Other AI operations per session | 5 |
 | Background searches | Disabled |
-| Search-results downloads | Disabled |
+| Search-results downloads | Explicit browser-only XLSX/CSV export |
 
 If Cloud Run scales out, a later request may reach a different instance; no workflow state is expected to follow it because the browser resubmits the necessary data. If an instance restarts during a request, Cloud Run normally gives in-flight requests a shutdown grace period, but exceptional termination, timeout, or memory exhaustion can still fail the request. The UI must preserve the browser's in-memory inputs, show an interruption message, and let the user explicitly retry. Do not automatically retry a search or AI request because it may run twice and consume quota or provider usage. If the browser tab closes, refreshes, or the 30-minute timer expires, in-memory results are lost. Users can resume from their most recent downloaded `resources.json` or `profile.yaml`; searches must be run again.
 
@@ -179,7 +179,7 @@ The MVP is ready when:
 3. `resources.json` supports only the `job_board` and `other` categories; resume resources are rejected.
 4. Searches contact supported job-board and public RSS/HTML adapters without paid discovery providers.
 5. Users see raw counts, filter counts, and exclusion reasons during the current session.
-6. Search results, PII, and credentials are not persisted or downloadable.
+6. The service does not persist search results or credentials. Results may be explicitly downloaded as local XLSX/CSV files; no automatic cloud upload occurs.
 7. No automatic content redaction is performed. The Profiles UI collects no AI provider key; direct REST/MCP profile-suggestion calls use a caller-supplied key only in the provider authorization header.
 8. The web client, REST API, resource schema, and MCP surface do not expose resume processing or role tracking in this release.
 9. Certifications remain optional user-provided profile data; the app exposes no standalone certification-matching operation.
@@ -377,3 +377,27 @@ python3 scripts/vulnerability_issues.py container-vulnerabilities.json --dry-run
 Configuration takes effect after push. No historical issues are created merely by
 adding these files; run the workflow on the default branch to publish current
 findings. Issue creation does not remediate or accept a vulnerability.
+
+## 12. Results spreadsheet downloads
+
+After a search, the results panel offers current-view or all-deduplicated-result
+exports as Excel XLSX or UTF-8 CSV. Both formats can be imported into Google
+Sheets; XLSX opens directly in Excel. This release does not create a native Google
+Sheet, request Google OAuth, or send results to a spreadsheet/cloud service.
+
+Files are generated only after an explicit click using tab-memory results. The
+backend creates no export file or durable link. Exports include title, company,
+location, source/ID, posting URL/date, filter status and exclusion reasons,
+verification status, retrieval timestamp, evidence URL and description. XLSX adds
+a search-summary sheet with the searched profile name, timestamps, full-search
+counts, export scope and source errors. Incomplete searches remain marked as
+incomplete. Empty selected views disable downloading; all-results export remains
+available when other result rows exist.
+
+All XLSX job fields use explicit text cells, never formulas. CSV fields are quoted
+and formula-like values are prefixed with an apostrophe to reduce spreadsheet
+formula-injection risk ([CWE-1236](https://cwe.mitre.org/data/definitions/1236.html)). XLSX text cells are bounded to Excel's 32,767-character
+limit and the workbook discloses that limit; CSV preserves longer text. The writer
+uses no blob workers and does not weaken the existing CSP. Downloads are local
+copies outside the app's session-expiry/deletion boundary and should be reviewed
+before sharing. No redaction is performed.

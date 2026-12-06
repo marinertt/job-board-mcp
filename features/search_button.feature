@@ -38,3 +38,19 @@ Feature: Run Search button
     Given the free public catalog is validated
     When I click Run Search
     Then free catalog jobs are displayed without paid discovery
+
+  Scenario: Excel download preserves literal text and search context
+    Given the search returns spreadsheet formula text and a source failure
+    When I click Run Search
+    And I select only passed results
+    And I download the results as xlsx
+    Then the workbook contains literal job text and an incomplete-search summary
+    And an empty view disables current-view downloads but allows all results
+
+  Scenario: CSV download exports all rows safely for Google Sheets
+    Given the search returns spreadsheet formula text and a source failure
+    When I click Run Search
+    And I select only passed results
+    And I choose to export all results
+    And I download the results as csv
+    Then the CSV includes both results with formula-like text neutralized

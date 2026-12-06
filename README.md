@@ -209,3 +209,11 @@ These opt-in live tests cover both GlobalJobs and Built In. The Tests workflow
 also offers a manual `live_public` run without credentials. Component fixtures
 cover RSS/HTML normalization, source failures, robots restrictions and rejection
 of paid discovery. Chromium tests verify the actual Run Search click and rendering.
+
+## Download search results
+
+Use **Download results** beneath the search counts to choose the current view or
+all results, then download an Excel workbook (.xlsx) or CSV. Open XLSX in Excel,
+or import either file in Google Sheets with **File → Import → Upload**. The Excel
+file includes a search-summary tab with counts and source errors. Exports are
+created in your browser only; no Google sign-in or automatic cloud upload is used.

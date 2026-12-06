@@ -143,3 +143,11 @@ textarea { min-height: 170px; resize: vertical; font: 12px/1.6 "DM Mono", monosp
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
 }
+
+.results-export { border: 1px solid #e6ece9; border-radius: 5px; padding: 14px; margin: 12px 0; background: #f8faf9; }
+.results-export h4 { margin: 0 0 10px; font-size: 12px; }
+.export-controls { display: flex; align-items: flex-end; gap: 12px; flex-wrap: wrap; }
+.export-controls label { margin: 0; min-width: 180px; flex: 1; }
+.export-controls select { margin-top: 5px; }
+.export-controls button { margin-bottom: 0; }
+.results-export .hint { margin: 10px 0 0; }

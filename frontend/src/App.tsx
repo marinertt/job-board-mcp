@@ -6,6 +6,7 @@ import {
 } from "./api";
 import initialResources from "../../job-source-resource-profiles.json";
 import { dump } from "js-yaml";
+import { resultsCsv, resultsWorkbook } from "./resultsExport";
 
 interface Session {
   token: string;
@@ -37,6 +38,7 @@ interface Job {
   exclusion_reasons: string[];
   verification_status?: string;
   evidence_url?: string;
+  retrieved_at?: string;
 }
 
 interface SearchResponse {
@@ -174,6 +176,10 @@ function App() {
   const [resourceFilePromptError, setResourceFilePromptError] = useState("");
   const [search, setSearch] = useState<SearchResponse>();
   const [jobFilter, setJobFilter] = useState("all");
+  const [exportFormat, setExportFormat] = useState<"xlsx" | "csv">("xlsx");
+  const [exportScope, setExportScope] = useState("visible");
+  const [searchProfileName, setSearchProfileName] = useState("Everything");
+  const [searchCompletedAt, setSearchCompletedAt] = useState("");
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const [canReconnectSession, setCanReconnectSession] = useState(false);
@@ -555,6 +561,8 @@ function App() {
         },
         session.token,
       );
+      setSearchProfileName(profileYaml.trim() ? selectedProfile || "Selected profile" : "Everything");
+      setSearchCompletedAt(new Date().toISOString());
       setSearch(result);
       setNotice(result.complete
         ? "Search completed using free public sources. Application status is unverified."
@@ -573,6 +581,33 @@ function App() {
   const visibleJobs = (search?.results ?? []).filter(
     (job) => jobFilter === "all" || job.filter_status === jobFilter,
   );
+  async function downloadResults() {
+    if (!search || !session || busy) return;
+    const rows = exportScope === "all" ? search.results : visibleJobs;
+    if (!rows.length) return;
+    setBusy(true);
+    setError("");
+    try {
+      const exportedAt = new Date().toISOString();
+      const name = `job-results-${exportScope}-${exportedAt.replace(/[:.]/g, "-")}`;
+      if (exportFormat === "csv") {
+        downloadText(`${name}.csv`, resultsCsv(rows), "text/csv;charset=utf-8");
+      } else {
+        const blob = await resultsWorkbook(rows, {
+          profile: searchProfileName, completedAt: searchCompletedAt, exportedAt,
+          scope: exportScope === "all" ? "All deduplicated results" : `Current view: ${jobFilter}`,
+          complete: search.complete, counts: search.counts, sourceErrors: search.source_errors,
+        });
+        downloadBlob(`${name}.xlsx`, blob);
+      }
+      setNotice(`Downloaded ${rows.length} result${rows.length === 1 ? "" : "s"}. Open in Excel or import the file into Google Sheets.`);
+    } catch (reason) {
+      handleError(reason);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   const sessionTime = `${String(Math.floor(remainingSeconds / 60)).padStart(2, "0")}:${String(
     remainingSeconds % 60,
   ).padStart(2, "0")}`;
@@ -952,6 +987,26 @@ function App() {
                 <option value="excluded">Excluded</option>
               </select>
             </div>
+            <section className="results-export" aria-label="Download search results">
+              <h4>Download results</h4>
+              <div className="export-controls">
+                <label>Export rows
+                  <select aria-label="Export rows" value={exportScope} disabled={busy} onChange={(event) => setExportScope(event.target.value)}>
+                    <option value="visible">Current view ({visibleJobs.length})</option>
+                    <option value="all">All results ({search.results.length})</option>
+                  </select>
+                </label>
+                <label>File format
+                  <select aria-label="Export format" value={exportFormat} disabled={busy} onChange={(event) => setExportFormat(event.target.value as "xlsx" | "csv")}>
+                    <option value="xlsx">Excel workbook (.xlsx)</option>
+                    <option value="csv">Google Sheets / CSV (.csv)</option>
+                  </select>
+                </label>
+                <button className="button button-secondary" type="button" disabled={!session || busy || !(exportScope === "all" ? search.results.length : visibleJobs.length)} onClick={() => void downloadResults()}>Download spreadsheet</button>
+              </div>
+              <p className="hint">Files are created in this browser. Open .xlsx in Excel, or use File → Import → Upload in Google Sheets. Excel includes a search-summary sheet; CSV contains the selected job rows.</p>
+              {!search.complete && <p className="hint">This search is incomplete. Downloads contain available results; the Excel summary lists source errors.</p>}
+            </section>
             <div className="job-list">
               {visibleJobs.map((job) => (
                 <article className="job-card" key={`${job.source_id}-${job.url}`}>
