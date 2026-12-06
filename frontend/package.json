@@ -11,7 +11,7 @@
   "dependencies": {
     "@firebase/app": "^0.16.7",
     "@firebase/app-check": "^0.13.2",
-    "js-yaml": "^4.1.0",
+    "js-yaml": "^5.5.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0"
   },
