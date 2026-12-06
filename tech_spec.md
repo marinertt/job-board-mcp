@@ -288,8 +288,8 @@ published digest and SBOM and add scheduled scans of that exact digest or retain
 SBOM with the latest advisory database. Registry credentials/identity, retention
 and that deployed-digest monitoring are not yet configured by these workflows.
 
-**Notifications and triage:** use failed Actions notifications and the repository
-Security tab; ensure a maintainer subscribes and reviews scheduled runs. Automation
+**Notifications and triage:** use automatic advisory issues, failed Actions
+notifications and the repository Security tab; ensure a maintainer subscribes and reviews scheduled runs. Automation
 must not silently suppress findings. Record the affected package/version or code
 path, CVE when one exists, CWE, advisory source, vendor CVSS score/vector/version,
 fix availability, deployment exposure and remediation owner. Prefer authoritative
@@ -335,3 +335,45 @@ References: [OWASP SSRF prevention](https://cheatsheetseries.owasp.org/cheatshee
 [Trivy action](https://github.com/aquasecurity/trivy-action),
 [CodeQL workflow configuration](https://docs.github.com/en/code-security/reference/code-scanning/workflow-configuration-options),
 [Dependabot options](https://docs.github.com/en/code-security/reference/supply-chain-security/dependabot-options-reference).
+
+### 11.5 Automatic vulnerability issues
+
+`security.yml` includes a separate `vulnerability-issues` job with `issues: write`.
+The scanner/build job retains read-only repository permissions. After a trusted
+default-branch push, scheduled run or manual run, the reporting job consumes the
+same run's Trivy artifact even when vulnerability findings caused the scan to fail.
+Pull requests and non-default branches cannot create issues through this job;
+the script independently checks event/ref eligibility before any API write.
+
+`scripts/vulnerability_issues.py` groups HIGH/CRITICAL findings by advisory ID
+(CVE/GHSA/etc.), creating one issue per advisory with the
+`automated-vulnerability` label. Multiple affected packages appear in one table.
+Each issue includes installed/fixed versions when reported, severity, the source
+commit, scanned image ID and workflow evidence link. The initial 59-match report
+would produce 19 advisory issues, not 59 package issues.
+
+Repeat detections update the existing managed section, preserving maintainer notes
+outside it. Identical evidence does not cause another write; a closed tracked
+issue reopens if the advisory is detected again. A clean candidate scan does not
+automatically close older issues because another affected image may still be
+deployed. Maintainers verify remediation against the relevant release digest.
+Do not remove the tracking label/markers if automated deduplication is required.
+No issue comments, assignees or user mentions are added automatically.
+
+Missing/invalid scan evidence and GitHub permission/API failures fail reporting
+rather than inventing a clean result. The scan's HIGH/CRITICAL release gate remains
+in force independently of issue creation. The repository must have Issues enabled;
+the built-in workflow token supplies the narrowly scoped permission, with no PAT
+or external notification service required. CodeQL alerts and Dependabot PRs keep
+their existing Security-tab/PR workflows; automatic issues currently cover Trivy
+container findings only.
+
+A local preview makes no API calls:
+
+```bash
+python3 scripts/vulnerability_issues.py container-vulnerabilities.json --dry-run
+```
+
+Configuration takes effect after push. No historical issues are created merely by
+adding these files; run the workflow on the default branch to publish current
+findings. Issue creation does not remediate or accept a vulnerability.

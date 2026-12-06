@@ -63,6 +63,7 @@ jobs:
             source-commit.txt
           retention-days: 30
           if-no-files-found: warn
+          overwrite: true
 
   codeql:
     name: CodeQL (${{ matrix.language }})
@@ -87,3 +88,30 @@ jobs:
         uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4
         with:
           category: /language:${{ matrix.language }}
+
+  vulnerability-issues:
+    name: Track container vulnerabilities
+    needs: container
+    if: >-
+      always() && !cancelled() &&
+      github.event_name != 'pull_request' &&
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Download this run's scan evidence
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: container-security-${{ github.sha }}
+          path: security-evidence
+      - name: Create or update advisory issues
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >-
+          python3 scripts/vulnerability_issues.py
+          security-evidence/container-vulnerabilities.json
+          --image-id security-evidence/image-id.txt
