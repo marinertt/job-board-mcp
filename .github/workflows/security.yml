@@ -1,0 +1,89 @@
+name: Vulnerability monitoring
+
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: "11 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  container:
+    name: Container CVEs and SBOM
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Build current release candidate
+        id: build
+        run: |
+          docker build --pull --platform linux/amd64 --tag "job-board-mcp:security-${GITHUB_SHA}" .
+          docker image inspect --format '{{.Id}}' "job-board-mcp:security-${GITHUB_SHA}" > image-id.txt
+          git rev-parse HEAD > source-commit.txt
+      - name: Generate runtime software inventory
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          version: v0.77.0
+          image-ref: job-board-mcp:security-${{ github.sha }}
+          format: cyclonedx
+          output: runtime-sbom.cdx.json
+          scanners: vuln
+          exit-code: '0'
+          timeout: 10m0s
+      - name: Scan OS and runtime packages for high and critical CVEs
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          version: v0.77.0
+          skip-setup-trivy: true
+          image-ref: job-board-mcp:security-${{ github.sha }}
+          scanners: vuln
+          vuln-type: os,library
+          severity: HIGH,CRITICAL
+          ignore-unfixed: false
+          format: json
+          output: container-vulnerabilities.json
+          exit-code: '1'
+          timeout: 10m0s
+      - name: Retain evidence even when the scan fails
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: container-security-${{ github.sha }}
+          path: |
+            runtime-sbom.cdx.json
+            container-vulnerabilities.json
+            image-id.txt
+            source-commit.txt
+          retention-days: 30
+          if-no-files-found: warn
+
+  codeql:
+    name: CodeQL (${{ matrix.language }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      security-events: write
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [python, javascript-typescript]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Initialize security analysis
+        uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: none
+          queries: security-extended
+      - name: Analyze and publish security alerts
+        uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4
+        with:
+          category: /language:${{ matrix.language }}

@@ -213,3 +213,125 @@ The adapters check robots rules, validate public DNS and redirects, and bound
 response size and request duration. No login or access-control workaround is used.
 Paid `web_discovery: true` requests are rejected before network activity.
 Behave `@live_public` checks both real public sources without credentials.
+
+## 11. Hardening controls and vulnerability monitoring
+
+### 11.1 Security boundary and user-editable sources
+
+Users may change profiles, select or remove supported sources, supply employer
+board identifiers, and save new sites as references. Editing a catalog must not
+authorize arbitrary network access, custom adapter code, credentials, HTTP
+methods, headers, ports, or redirects. New executable sources require a
+server-controlled policy describing the adapter, exact domains and allowed paths,
+query parameters, methods and limits. Adding a reference is permitted without
+making it executable.
+
+The current fixed `public_http` adapters meet this boundary for Built In and
+GlobalJobs. Greenhouse/Lever construct fixed API URLs from validated board tokens;
+custom feeds additionally require the operator host allowlist. General editable
+source-policy records, an approval workflow and independent egress enforcement
+are proposed extensions, not implemented features. Robots compliance is a source
+access rule; it does not replace the network security boundary.
+
+### 11.2 Controls mapped to weaknesses
+
+Status describes the repository code, not verified Cloud Run infrastructure.
+Priorities are engineering triage priorities, not computed CVSS scores. A CWE
+mapping identifies a weakness family; it is not a claim that this application has
+an assigned CVE or a demonstrated exploit.
+
+| Threat / weakness | Existing hardening | Remaining work and acceptance evidence | Status / priority |
+| --- | --- | --- | --- |
+| SSRF, [CWE-918](https://cwe.mitre.org/data/definitions/918.html) | HTTPS/host restrictions; no URL credentials or nonstandard ports; public IPv4/IPv6 DNS checks; fixed public adapter endpoints; operator-approved feed hosts; environment proxies disabled | Pin outbound connections to validated addresses while retaining TLS hostname checks. Independently deny private, loopback, link-local and cloud-metadata destinations at the fetch boundary. Prove forbidden destinations receive no connection. | Partial; high priority before arbitrary custom domains |
+| DNS validation race, [CWE-367](https://cwe.mitre.org/data/definitions/367.html) | DNS answers are checked before each request | HTTPX resolves again during connection, so preflight checks alone do not close the race. Enforce policy at connection time or through a policy-enforcing egress proxy; test changed DNS answers between validation and connection. | Planned; high |
+| Redirect scope escalation, CWE-918 | Redirects are manual, limited and revalidated | Narrow each redirect to the current source's permitted destinations. The current host validator combines per-request hosts with the global ATS allowlist. Add tests for cross-source, private-network and metadata redirects. | Partial; high |
+| Missing access checks, [CWE-306](https://cwe.mitre.org/data/definitions/306.html) | REST session validation and production Firebase App Check dependencies | Define and enforce the intended access policy on MCP as well as REST. The MCP mount currently does not inherit REST dependencies. If public MCP is intentional, explicitly bound its capabilities and usage rather than treating REST controls as protection for MCP. | Partial; high when ingress is public |
+| Resource exhaustion, [CWE-770](https://cwe.mitre.org/data/definitions/770.html) | Request/response size bounds, HTTP timeouts, redirect limits, five sources and 25 returned jobs per source | Add overall search deadlines, parse/nesting and processed-entry limits, concurrent-search caps, per-domain budgets and shared ingress throttling. Test slow streams, decompression growth, malformed markup and deeply nested data. | Partial; high |
+| Quota frequency/replay, [CWE-799](https://cwe.mitre.org/data/definitions/799.html) | Signed expiring session tokens | Token-carried usage counts are not authoritative: an older valid token can be replayed. Enforce atomic short-lived counters outside the token and across instances; do not store profiles/results. Verify replay cannot reset limits and REST/MCP share the policy. | Planned; high |
+| Untrusted markup / XSS, [CWE-79](https://cwe.mitre.org/data/definitions/79.html) | React text rendering, HTTPS posting links, CSP/security headers and `defusedxml` for XML | Keep raw source HTML out of rendering sinks. Add browser checks proving posting markup cannot execute scripts, create dangerous URLs or authorize external actions. Tighten parser complexity separately from byte limits. | Partial; medium |
+| Prompt injection, [CWE-1427](https://cwe.mitre.org/data/definitions/1427.html) | Job retrieval does not invoke a model; returned postings are data, not execution instructions | Preserve this boundary in MCP clients and future AI features. Retrieved content must never expand source permissions, request secrets, or authorize tool calls. Test this if model-assisted retrieval is reintroduced. | Current architectural separation; future regression requirement |
+| Vulnerable dependencies / supply chain | Python/npm audits, Bandit, non-root runtime image; automated monitoring below | Scan OS packages as well as language dependencies, retain inventories, review update PRs, and associate release findings with an immutable image digest. | Monitoring configured; deployed-digest integration pending |
+
+Independent fetch isolation should use a separate least-privilege worker or
+controlled egress proxy with no application secrets and no unnecessary cloud IAM
+roles. Network rules must enforce the boundary even if an application validator
+fails. A read-only filesystem, dropped Linux capabilities and parser resource
+limits should be verified in the deployed environment; the current Dockerfile
+uses a non-root account but does not itself establish these deployment controls.
+
+### 11.3 Automatic discovery of future vulnerabilities
+
+The following checks are configured in the repository. New/changed GitHub
+workflows and Dependabot configuration take effect after being pushed; scheduled
+runs operate on the default branch. They do not require a paid discovery API.
+GitHub runner usage remains subject to the repository's Actions allowance.
+
+| Mechanism | Trigger | Coverage and evidence | Failure / response |
+| --- | --- | --- | --- |
+| Existing `quality.yml` | Push, pull request, weekly Monday 05:31 UTC, manual | Ruff, Bandit, installed Python dependency advisories via `pip-audit`, frontend build and production npm audit | Existing checks fail on findings/tool errors; fix or triage the report |
+| New `security.yml`: Trivy | Push, pull request, daily 06:11 UTC, manual | Builds the current candidate for linux/amd64 with refreshed base images; scans identifiable OS/runtime packages; saves a CycloneDX SBOM, CVE report, local image ID and source commit for 30 days | HIGH/CRITICAL findings fail the job, including findings without a published fix; scan failures must not be treated as clean results |
+| New `security.yml`: CodeQL | Same daily/change/manual triggers | Python and JavaScript/TypeScript `security-extended` analysis; findings appear in GitHub code-scanning alerts | Review alerts and remediation before release. Uploading alerts does not by itself make every finding a failing Actions check; repository rules/security gates need configuration |
+| New `dependabot.yml` | Weekly Monday | Version-update PRs for Python, frontend npm, Docker bases and GitHub Actions, including pinned action revisions | Review and test PRs; no automatic merge. Enable Dependabot alerts/security updates in repository settings for advisory-triggered security PRs; this file does not enable those settings |
+
+New security workflow action references are pinned to verified commit SHAs.
+The scanner version is explicit and its vulnerability database is refreshed by
+default. The container scan does not execute the app or query job sources.
+Frontend libraries bundled into static JavaScript may not be identifiable in a
+runtime-image SBOM; the separate npm lockfile audit remains necessary. Python
+requirements currently use version ranges rather than a complete release lock;
+the runtime inventory, not the manifest alone, describes what an image contains.
+
+**Deployed-image limitation:** a daily rebuild can resolve newer dependencies
+than an already deployed image. A clean candidate scan does not certify an older
+Cloud Run revision. When Artifact Registry publication is configured, retain the
+published digest and SBOM and add scheduled scans of that exact digest or retained
+SBOM with the latest advisory database. Registry credentials/identity, retention
+and that deployed-digest monitoring are not yet configured by these workflows.
+
+**Notifications and triage:** use failed Actions notifications and the repository
+Security tab; ensure a maintainer subscribes and reviews scheduled runs. Automation
+must not silently suppress findings. Record the affected package/version or code
+path, CVE when one exists, CWE, advisory source, vendor CVSS score/vector/version,
+fix availability, deployment exposure and remediation owner. Prefer authoritative
+vendor advisories; prioritize known exploitation and actual reachability alongside
+CVSS. Calculate an application CVSS vector only after establishing exploitability
+and confidentiality/integrity/availability impact. Any accepted exception needs a
+written reason, compensating control, owner and expiry date; no blanket ignore
+of unfixed HIGH/CRITICAL vulnerabilities is configured.
+
+**Initial local scan validation:** Trivy 0.77.0 was exercised against the existing
+`job-board-mcp:cloudrun-20261204` image, ID
+`sha256:b359fd116c068370e297baad05559bf21ea189837ebe4930303dd3c4811ac6d8`.
+The scan returned 59 HIGH package/advisory matches across 19 distinct advisory IDs:
+54 OS-package matches and five Python-package matches. It exited nonzero as
+required. These are scanner findings pending applicability review, not 59 distinct
+CVEs or confirmed exploitable application flaws. The scanner also warned about
+third-party SBOM accuracy; verify package provenance, installed/vendored copies,
+versions and reachability before accepting or dismissing findings. Review available
+base-image/OS and package fixes and rebuild/rescan before publication. This is a
+snapshot of that existing image, not a scan of a newly rebuilt or deployed digest.
+
+### 11.4 Security regression and release criteria
+
+Keep existing Behave component, browser and opt-in live-source checks. Add the
+following negative scenarios when their associated controls are implemented:
+
+1. A catalog edit cannot authorize a new destination, port, method or header.
+2. IPv4/IPv6 private targets, mixed DNS answers, DNS rebinding and redirect escapes
+   are blocked before a network connection to the forbidden destination.
+3. REST and MCP enforce their documented access and shared usage policy.
+4. Replaying an old session token cannot reset usage counters.
+5. Slow, compressed, oversized and deeply nested responses terminate within the
+   overall request/CPU/memory budget and produce explicit source errors.
+6. Posting markup cannot execute JavaScript or change tool/source permissions.
+
+These are required tests for planned controls, not claims that all cases are
+already implemented. Known high-priority gaps must be resolved or explicitly
+accepted with compensating deployment controls before public release. A green
+scanner run alone is not proof the application is hardened.
+
+References: [OWASP SSRF prevention](https://cheatsheetseries.owasp.org/cheatsheets/Server_Side_Request_Forgery_Prevention_Cheat_Sheet.html),
+[FIRST CVSS v4](https://www.first.org/cvss/v4.0/specification-document),
+[Trivy action](https://github.com/aquasecurity/trivy-action),
+[CodeQL workflow configuration](https://docs.github.com/en/code-security/reference/code-scanning/workflow-configuration-options),
+[Dependabot options](https://docs.github.com/en/code-security/reference/supply-chain-security/dependabot-options-reference).
