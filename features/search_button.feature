@@ -54,3 +54,8 @@ Feature: Run Search button
     And I choose to export all results
     And I download the results as csv
     Then the CSV includes both results with formula-like text neutralized
+
+  Scenario: Project tabs explain the build and preserve workbench inputs
+    When I explore the project tabs
+    Then the project explains AI development architecture setup and remaining hardening
+    And returning to the workbench preserves my validated profile

@@ -9,6 +9,17 @@ The project is an early demonstrator, not a production-ready public service.
 Review the limitations below and configure the deployment controls in
 [`tech_spec.md`](./tech_spec.md) before exposing it publicly.
 
+## Interface tabs
+
+- **What this is:** project overview and specific examples of AI-assisted specification,
+  design decisions, regression testing, pipeline diagnosis, and vulnerability remediation.
+- **Job workbench:** the profile, source catalog, search, and spreadsheet download workflow.
+- **How it’s set up:** request flow, local/container setup, implemented and remaining
+  hardening controls, and automated vulnerability monitoring.
+
+The overview opens first. Tabs support arrow keys, Home and End; switching tabs
+preserves the workbench's in-memory inputs and results until session expiry or reload.
+
 ## What it does
 
 - An empty profile searches all jobs from the configured sources. Omitted criteria

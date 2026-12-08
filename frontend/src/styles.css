@@ -151,3 +151,87 @@ textarea { min-height: 170px; resize: vertical; font: 12px/1.6 "DM Mono", monosp
 .export-controls select { margin-top: 5px; }
 .export-controls button { margin-bottom: 0; }
 .results-export .hint { margin: 10px 0 0; }
+
+[hidden] { display: none !important; }
+.page-tabs { display: flex; gap: 6px; padding-top: 18px; border-bottom: 1px solid var(--line); }
+.page-tabs [role="tab"] { border: 0; border-bottom: 3px solid transparent; background: transparent; padding: 14px 18px; color: var(--muted); font-size: 13px; font-weight: 600; }
+.page-tabs [aria-selected="true"] { color: var(--teal); border-bottom-color: var(--teal); }
+.page-tabs [role="tab"]:hover { background: #e8efeb; }
+button:focus-visible, [role="tabpanel"]:focus-visible { outline: 2px solid var(--teal); outline-offset: 4px; }
+.story-hero .hero-copy { max-width: 650px; }
+.story-cta { margin-top: 23px; padding: 13px 19px; font-size: 13px; }
+.story-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 24px; }
+.project-story .story-card h2 { font-size: 19px; }
+.project-story p, .project-story li { font-size: 14px; line-height: 1.75; color: #53666b; }
+.project-story .eyebrow { color: var(--teal); font-size: 10px; line-height: 1.5; }
+.story-card p:last-child { margin: 15px 0 0; }
+.story-section { margin-bottom: 24px; padding: 30px; }
+.story-section > h2 { font-size: clamp(23px, 3vw, 30px); margin-bottom: 18px; }
+.story-lead { max-width: 850px; }
+.case-list article { display: flex; gap: 22px; padding: 23px 0; border-top: 1px solid var(--line); }
+.case-number { color: var(--teal); font: 500 12px "DM Mono", monospace; padding-top: 4px; }
+.project-story h3 { font: 700 17px Manrope, sans-serif; margin-bottom: 9px; }
+.case-list p { max-width: 850px; margin: 0; }
+.story-note { display: block; border-left: 3px solid var(--teal); background: #edf5f0; padding: 18px 20px; margin: 18px 0 0; font-size: 14px; line-height: 1.7; }
+.story-note p { margin: 6px 0 0; }
+.story-columns { display: grid; grid-template-columns: 1fr 1fr; gap: 30px; margin-top: 25px; }
+.project-story .story-footnote { font-size: 12px; color: var(--muted); margin: 20px 0 28px; }
+.architecture-flow { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; list-style: none; padding: 0; margin: 25px 0; }
+.architecture-flow li { position: relative; padding: 19px; border: 1px solid #cddfd7; border-radius: 5px; background: #f5faf7; }
+.architecture-flow li:not(:last-child)::after { content: "→"; position: absolute; right: -21px; top: 40%; color: var(--teal); }
+.architecture-flow strong, .architecture-flow span, .architecture-flow small { display: block; }
+.architecture-flow strong { color: var(--ink); font-size: 17px; }
+.architecture-flow small { font-size: 12px; margin-top: 6px; }
+.project-story pre { white-space: pre-wrap; overflow-wrap: anywhere; background: #172a33; color: #d7eee4; padding: 18px; border-radius: 5px; font: 11px/1.9 "DM Mono", monospace; }
+.project-story p code, .project-story li code { overflow-wrap: anywhere; font-size: 12px; }
+.project-story ul { padding-left: 20px; }
+.hardening-table-wrap { overflow-x: auto; }
+.hardening-table { width: 100%; border-collapse: collapse; font-size: 13px; line-height: 1.65; text-align: left; }
+.hardening-table caption { text-align: left; color: var(--muted); font-size: 12px; margin-bottom: 12px; }
+.hardening-table th, .hardening-table td { padding: 16px 13px; border-bottom: 1px solid var(--line); vertical-align: top; min-width: 190px; }
+.hardening-table thead { background: #edf5f0; }
+.hardening-table td { color: #53666b; }
+.hardening-table small { font-weight: 400; color: var(--teal); }
+@media (max-width: 760px) {
+  .page-tabs { gap: 0; }
+  .page-tabs [role="tab"] { flex: 1; padding: 12px 7px; font-size: 11px; }
+  .story-grid, .story-columns, .architecture-flow { grid-template-columns: 1fr; }
+  .story-section { padding: 21px; }
+  .architecture-flow li:not(:last-child)::after { content: "↓"; right: 50%; top: auto; bottom: -24px; }
+  .case-list article { gap: 13px; }
+}
+
+/* Compact project documentation */
+.project-story .story-hero { padding: 36px 0 30px; }
+.project-story .story-hero h1 { font-size: clamp(34px, 4.4vw, 48px); }
+.project-story .story-section { padding: 25px; margin-bottom: 18px; }
+.project-story .architecture-flow { grid-template-columns: repeat(var(--flow-columns, 3), 1fr); gap: 24px; margin: 20px 0; }
+.project-story .architecture-flow li { padding: 15px; }
+.project-story .architecture-flow strong { font-size: 15px; }
+.question-grid, .boundary-grid, .security-grid { display: grid; gap: 16px; }
+.question-grid { grid-template-columns: 1fr 1fr; margin: 22px 0 0; }
+.question-grid > div { border-top: 1px solid var(--line); padding-top: 14px; }
+.question-grid dt, .example-list dt { font-weight: 700; font-size: 14px; color: var(--ink); }
+.question-grid dd, .example-list dd { margin: 7px 0 0; font-size: 13px; line-height: 1.65; color: #53666b; }
+.example-list { margin: 20px 0 0; }
+.example-list > div { display: grid; grid-template-columns: 180px 1fr; gap: 20px; padding: 14px 0; border-top: 1px solid var(--line); }
+.example-list dd { margin: 0; }
+.boundary-grid { grid-template-columns: repeat(3, 1fr); margin-top: 16px; }
+.boundary-grid > div { border: 1px dashed #9bbbae; padding: 15px; border-radius: 5px; }
+.boundary-grid strong, .boundary-grid span, .boundary-grid small { display: block; }
+.boundary-grid span { color: #53666b; font-size: 13px; line-height: 1.6; margin-top: 8px; }
+.boundary-grid small { font-size: 11px; color: var(--muted); margin-top: 7px; line-height: 1.6; }
+.security-grid { grid-template-columns: 1fr 1fr; margin-top: 23px; }
+.security-grid article { border: 1px solid var(--line); border-radius: 5px; padding: 18px; }
+.security-grid p { font-size: 13px; margin: 10px 0 0; }
+.security-grid small { color: var(--teal); font: 10px "DM Mono", monospace; }
+.setup-details summary { cursor: pointer; color: var(--teal); font-size: 13px; padding: 8px 0; }
+@media (max-width: 760px) {
+  .project-story .architecture-flow, .question-grid, .boundary-grid, .security-grid { grid-template-columns: 1fr; }
+  .project-story .story-section { padding: 20px; }
+  .example-list > div { grid-template-columns: 1fr; gap: 7px; }
+}
+
+.project-links { display: flex; flex-wrap: wrap; gap: 12px 24px; margin: 0 0 24px; }
+.project-links a { color: var(--teal); font-size: 14px; text-underline-offset: 4px; }
+.project-links a:focus-visible { outline: 2px solid var(--teal); outline-offset: 4px; }
