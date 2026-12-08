@@ -26,6 +26,7 @@ def open_workbench(context):
     context.page_errors = []
     context.page.on("pageerror", lambda error: context.page_errors.append(str(error)))
     context.page.goto(context.base_url)
+    context.page.get_by_role("tab", name="Job workbench", exact=True).click()
     expect(context.page.get_by_text("Private session started.", exact=False)).to_be_visible()
     expect(search_button(context)).to_be_disabled()
     initial_catalog = json.loads(
@@ -357,4 +358,38 @@ def check_csv_download(context):
     assert rows[0]["Posting URL"] == context.export_jobs[0]["url"]
     assert rows[1]["Job title"] == "'-SUM(1,1)"
     assert rows[1]["Filter status"] == "excluded"
+    assert context.page_errors == []
+
+
+@when("I explore the project tabs")
+def explore_project_tabs(context):
+    context.saved_profile = context.page.get_by_label(
+        "Combined profile.yaml", exact=True
+    ).input_value()
+    context.page.get_by_role("tab", name="What this is", exact=True).click()
+    expect(context.page.get_by_role("heading", name="How I use AI")).to_be_visible()
+    expect(search_button(context)).not_to_be_visible()
+    overview = context.page.get_by_role("tab", name="What this is", exact=True)
+    overview.focus()
+    overview.press("End")
+    expect(context.page.get_by_role("tab", name="How it’s set up", exact=True)).to_be_focused()
+
+
+@then("the project explains AI development architecture setup and remaining hardening")
+def project_explanation(context):
+    expect(context.page.get_by_role("heading", name="Architecture", exact=True)).to_be_visible()
+    expect(context.page.get_by_role("heading", name="Setup", exact=True)).to_be_visible()
+    expect(context.page.get_by_role("heading", name="Hardening and known gaps")).to_be_visible()
+    expect(context.page.get_by_text("DNS validation/connection race", exact=False)).to_be_visible()
+    context.page.get_by_role("tab", name="How it’s set up", exact=True).press("Home")
+    expect(context.page.get_by_role("tab", name="What this is", exact=True)).to_be_focused()
+
+
+@then("returning to the workbench preserves my validated profile")
+def workbench_preserves_state(context):
+    context.page.get_by_role("button", name="Open the job workbench", exact=False).click()
+    expect(context.page.get_by_label("Combined profile.yaml", exact=True)).to_have_value(
+        context.saved_profile
+    )
+    expect(search_button(context)).to_be_enabled()
     assert context.page_errors == []

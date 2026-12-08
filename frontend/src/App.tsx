@@ -4,6 +4,7 @@ import {
   request,
   watchSessionToken,
 } from "./api";
+import { ProjectOverview, ProjectSetup } from "./ProjectStory";
 import initialResources from "../../job-source-resource-profiles.json";
 import { dump } from "js-yaml";
 import { resultsCsv, resultsWorkbook } from "./resultsExport";
@@ -156,7 +157,15 @@ function downloadBlob(name: string, blob: Blob) {
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+const PAGE_TABS = [
+  { id: "overview", label: "What this is" },
+  { id: "workbench", label: "Job workbench" },
+  { id: "setup", label: "How it’s set up" },
+] as const;
+type PageTab = typeof PAGE_TABS[number]["id"];
+
 function App() {
+  const [activeTab, setActiveTab] = useState<PageTab>("overview");
   const [session, setSession] = useState<Session>();
   const [remainingSeconds, setRemainingSeconds] = useState(0);
   const [profileYaml, setProfileYaml] = useState("");
@@ -629,10 +638,37 @@ function App() {
         </div>
       </header>
 
+      <div className="page-tabs" role="tablist" aria-label="Explore SPARKTACUS">
+        {PAGE_TABS.map((tab, index) => (
+          <button key={tab.id} id={`tab-${tab.id}`} role="tab" type="button"
+            aria-selected={activeTab === tab.id} aria-controls={`page-${tab.id}`}
+            tabIndex={activeTab === tab.id ? 0 : -1}
+            onClick={() => setActiveTab(tab.id)}
+            onKeyDown={(event) => {
+              let next = index;
+              if (event.key === "ArrowRight") next = (index + 1) % PAGE_TABS.length;
+              else if (event.key === "ArrowLeft") next = (index + PAGE_TABS.length - 1) % PAGE_TABS.length;
+              else if (event.key === "Home") next = 0;
+              else if (event.key === "End") next = PAGE_TABS.length - 1;
+              else return;
+              event.preventDefault();
+              setActiveTab(PAGE_TABS[next].id);
+              document.getElementById(`tab-${PAGE_TABS[next].id}`)?.focus();
+            }}
+          >{tab.label}</button>
+        ))}
+      </div>
+      <section id="page-overview" role="tabpanel" aria-labelledby="tab-overview" hidden={activeTab !== "overview"} tabIndex={0}>
+        <ProjectOverview openWorkbench={() => { setActiveTab("workbench"); document.getElementById("tab-workbench")?.focus(); }} />
+      </section>
+      <section id="page-setup" role="tabpanel" aria-labelledby="tab-setup" hidden={activeTab !== "setup"} tabIndex={0}>
+        <ProjectSetup />
+      </section>
+      <section id="page-workbench" role="tabpanel" aria-labelledby="tab-workbench" hidden={activeTab !== "workbench"} tabIndex={0}>
       <section className="hero" id="top">
         <div>
-          <p className="eyebrow">PRIVATE BY DESIGN / BUILT FOR THE SEARCH</p>
-          <h1>Bring the work together.<br /><em>Keep your data yours.</em></h1>
+          <p className="eyebrow">JOB WORKBENCH</p>
+          <h1>Search jobs</h1>
           <p className="hero-copy">
             Search approved job sources and manage your profiles without an account, database,
             or content history.
@@ -1046,6 +1082,7 @@ function App() {
           }}>Clear &amp; restart</button>
         </div>
       </footer>
+      </section>
     </main>
   );
 }
