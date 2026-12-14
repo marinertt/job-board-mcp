@@ -9,7 +9,7 @@
     "typecheck": "tsc -b --pretty false"
   },
   "dependencies": {
-    "@firebase/app": "^0.16.7",
+    "@firebase/app": "^0.16.8",
     "@firebase/app-check": "^0.13.2",
     "fflate": "^0.8.3",
     "js-yaml": "^5.5.0",
